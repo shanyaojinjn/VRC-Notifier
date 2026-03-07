@@ -1,18 +1,20 @@
-# VRC-Notifier
+<h1 align="center">VRC-Notifier</h1>
 
-**VRChat Friend Status Monitor & Notification Tool**
+<p align="center"><strong>VRChat Friend Status Monitor & Notification Tool</strong></p>
 
-[![Node.js](https://img.shields.io/badge/Node.js-18+-339933?style=flat&logo=node.js&logoColor=white)](https://nodejs.org/)
-[![Express](https://img.shields.io/badge/Express-4.x-000000?style=flat&logo=express&logoColor=white)](https://expressjs.com/)
-[![SQLite](https://img.shields.io/badge/SQLite-3-003B57?style=flat&logo=sqlite&logoColor=white)](https://sqlite.org/)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat&logo=docker&logoColor=white)](https://www.docker.com/)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-18+-339933?style=flat&logo=node.js&logoColor=white" alt="Node.js"></a>
+  <a href="https://expressjs.com/"><img src="https://img.shields.io/badge/Express-4.x-000000?style=flat&logo=express&logoColor=white" alt="Express"></a>
+  <a href="https://sqlite.org/"><img src="https://img.shields.io/badge/SQLite-3-003B57?style=flat&logo=sqlite&logoColor=white" alt="SQLite"></a>
+  <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=flat&logo=docker&logoColor=white" alt="Docker"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
+</p>
 
 <p align="center">
   <a href="./README.md">中文</a> | <b>English</b>
 </p>
 
-A secure and reliable background monitoring tool that tracks friend online status changes in real-time
+<p align="center">A secure and reliable background monitoring tool that tracks friend online status changes in real-time</p>
 
 ---
 
@@ -22,6 +24,7 @@ A secure and reliable background monitoring tool that tracks friend online statu
 - **Status-Only Mode** - Monitor all friends' online status without world tracking
 - **Email Notifications** - Support custom SMTP server for real-time status alerts
 - **Gotify Push** - Support open-source push platform Gotify for mobile notifications
+- **NTFY Push** - Support open-source push platform NTFY, supports self-hosted and official server
 - **Webhook Notifications** - Support custom Webhook callbacks for WeChat Work, DingTalk, Discord, etc.
 - **World Polling** - Smart polling mechanism to track friends' world changes (standard mode)
 - **API Protection** - Multi-layer rate limiting to avoid triggering official API restrictions
@@ -77,6 +80,8 @@ services:
     volumes:
       # Data persistence
       - ./data:/app/data
+    environment:
+      - TZ=America/New_York
     networks:
       - vrc-network
 
@@ -179,9 +184,17 @@ We **intentionally do not implement** multi-account management for the following
 
 ### VRChat Game Compatibility
 
-⚠️ **Important Limitation**: This tool **cannot run simultaneously with the VRChat game client**.
+⚠️ **Important Notice**: This tool **can run simultaneously with the VRChat game client**, but please note the following:
 
-VRChat's security mechanism does not allow the same account to be logged in from multiple places simultaneously. To monitor friend status, please keep the game closed.
+**Same Account Conflict Risk**:
+- VRChat's security mechanism does not allow the **same account** to be logged in from the **same network/device** simultaneously
+- If this tool and the game use the **same account** on the **same device or network**, it will cause account login conflicts
+
+**Recommended Deployment**:
+- Recommended: Use **different accounts** for the tool and the game
+- Recommended: Deploy the tool on a **different device** (e.g., server, VPS, another computer)
+- Recommended: Use **different networks** for the tool and the game (e.g., tool uses server network, game uses local network)
+- Avoid: Running the tool and logging into the game on the same computer (same account)
 
 ---
 
@@ -189,10 +202,10 @@ VRChat's security mechanism does not allow the same account to be logged in from
 
 | Change Type | Trigger Condition | Notification Method |
 |------------|------------------|-------------------|
-| **Online** | Friend offline → online | Immediate (Email/Gotify/Webhook) |
-| **Offline** | Friend online → offline | Immediate (Email/Gotify/Webhook) |
-| **Status Change** | Status changes between states | Immediate (Email/Gotify/Webhook) |
-| **World Change** | Friend changes world within same status | Batch (Email/Gotify/Webhook) |
+| **Online** | Friend offline → online | Immediate (Email/Gotify/NTFY/Webhook) |
+| **Offline** | Friend online → offline | Immediate (Email/Gotify/NTFY/Webhook) |
+| **Status Change** | Status changes between states | Immediate (Email/Gotify/NTFY/Webhook) |
+| **World Change** | Friend changes world within same status | Batch (Email/Gotify/NTFY/Webhook) |
 
 ---
 
@@ -206,6 +219,7 @@ This project is open-sourced under the [MIT](LICENSE) license.
 
 - [VRChat API](https://vrchatapi.github.io/) - API documentation support
 - [Gotify](https://gotify.net/) - Open-source push service
+- [NTFY](https://ntfy.sh/) - Open-source push service
 - [Node.js](https://nodejs.org/) - Runtime environment
 
 ---
@@ -219,4 +233,3 @@ This project is open-sourced under the [MIT](LICENSE) license.
 ---
 
 Made with ❤️ for VRChat Community
-
