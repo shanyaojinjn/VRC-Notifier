@@ -1,20 +1,22 @@
-# VRC-Notifier
+<h1 align="center">VRC-Notifier</h1>
 
-**VRChat 好友状态监控与通知工具**
+<p align="center"><strong>VRChat 好友状态监控与通知工具</strong></p>
 
-[![Node.js](https://img.shields.io/badge/Node.js-18+-339933?style=flat&logo=node.js&logoColor=white)](https://nodejs.org/)
-[![Express](https://img.shields.io/badge/Express-4.x-000000?style=flat&logo=express&logoColor=white)](https://expressjs.com/)
-[![SQLite](https://img.shields.io/badge/SQLite-3-003B57?style=flat&logo=sqlite&logoColor=white)](https://sqlite.org/)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat&logo=docker&logoColor=white)](https://www.docker.com/)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-18+-339933?style=flat&logo=node.js&logoColor=white" alt="Node.js"></a>
+  <a href="https://expressjs.com/"><img src="https://img.shields.io/badge/Express-4.x-000000?style=flat&logo=express&logoColor=white" alt="Express"></a>
+  <a href="https://sqlite.org/"><img src="https://img.shields.io/badge/SQLite-3-003B57?style=flat&logo=sqlite&logoColor=white" alt="SQLite"></a>
+  <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=flat&logo=docker&logoColor=white" alt="Docker"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
+</p>
 
 <p align="center">
   <b>中文</b> | <a href="./README_EN.md">English</a>
 </p>
 
-安全可靠的后台监控工具，实时追踪好友在线状态变化
+<p align="center">安全可靠的后台监控工具，实时追踪好友在线状态变化</p>
 
----
+***
 
 ## 核心功能
 
@@ -22,6 +24,7 @@
 - **仅监控状态模式** - 无限制监控所有好友的在线状态，不监控世界变化
 - **邮件通知** - 支持自定义 SMTP 服务器，实时接收状态变化通知
 - **Gotify 推送** - 支持开源推送平台 Gotify，手机实时接收通知
+- **NTFY 推送** - 支持开源推送平台 NTFY，支持自托管和官方服务器
 - **Webhook 通知** - 支持自定义 Webhook 回调，可对接企业微信、钉钉、Discord 等第三方平台
 - **世界轮询** - 智能轮询机制追踪好友所在世界变化（标准模式）
 - **API 保护** - 多层限流保护机制，确保不触发官方 API 限制
@@ -29,7 +32,7 @@
 - **精美界面** - 现代化 Web UI，支持明暗主题切换
 - **Docker 支持** - 一键部署，支持 Docker Compose
 
----
+***
 
 ## 快速开始
 
@@ -62,7 +65,7 @@ npm start
 mkdir vrc-notifier && cd vrc-notifier
 ```
 
-2. **创建 `docker-compose.yml` 文件**
+1. **创建** **`docker-compose.yml`** **文件**
 
 ```yaml
 version: '3.8'
@@ -79,40 +82,6 @@ services:
       - ./data:/app/data
     environment:
       - TZ=Asia/Shanghai
-    command: sh -c "apk add --no-cache tzdata && node server.js"
-    networks:
-      - vrc-network
-
-networks:
-  vrc-network:
-    driver: bridge
-```
-##### 选项 2：使用国内镜像（推荐，速度更快）
-
-1. **创建项目目录并进入**
-
-```bash
-mkdir vrc-notifier && cd vrc-notifier
-```
-
-2. **创建 `docker-compose.yml` 文件**
-
-```yaml
-version: '3.8'
-
-services:
-  vrc-notifier:
-    image: crpi-tj1a3tjj9c5r6p8g.cn-hangzhou.personal.cr.aliyuncs.com/vrc-notifier/vrc-notifier:latest
-    container_name: vrc-notifier
-    restart: unless-stopped
-    ports:
-      - "5270:5270"
-    volumes:
-      # 数据持久化存储
-      - ./data:/app/data
-    environment:
-      - TZ=Asia/Shanghai
-    command: sh -c "apk add --no-cache tzdata && node server.js"
     networks:
       - vrc-network
 
@@ -121,22 +90,23 @@ networks:
     driver: bridge
 ```
 
-3. **启动服务**
+1. **启动服务**
 
 ```bash
 docker-compose up -d
 ```
 
-4. **访问服务**
+1. **访问服务**
 
-打开浏览器访问 http://localhost:5270 即可使用。
+打开浏览器访问 <http://localhost:5270> 即可使用。
 
 **注意事项：**
+
 - 数据将保存在 `./data` 目录中，请确保该目录有写入权限
 - 如需停止服务，运行 `docker-compose down`
 - 查看日志：`docker-compose logs -f`
 
----
+***
 
 ## API 安全与限流保护
 
@@ -155,11 +125,11 @@ const API_RATE_LIMITS = {
 
 **VRChat 官方建议频率 vs 我们的限制：**
 
-| API 类型 | 官方建议 | 我们的限制 | 安全余量 |
-|---------|---------|-----------|---------|
-| 用户资料 | ≤1次/分钟 | 1次/分钟 | 100%合规 |
-| 好友状态 | ≤5次/分钟 | 2次/分钟 | 60%余量 |
-| 世界信息 | ≤10次/分钟 | 6次/分钟 | 40%余量 |
+| API 类型 | 官方建议    | 我们的限制 | 安全余量   |
+| ------ | ------- | ----- | ------ |
+| 用户资料   | ≤1次/分钟  | 1次/分钟 | 100%合规 |
+| 好友状态   | ≤5次/分钟  | 2次/分钟 | 60%余量  |
+| 世界信息   | ≤10次/分钟 | 6次/分钟 | 40%余量  |
 
 ### 全局限流保护
 
@@ -171,11 +141,11 @@ const API_RATE_LIMITS = {
 
 ### 智能缓存策略
 
-| 缓存类型 | 缓存时间 | 说明 |
-|---------|---------|------|
-| 好友状态 | 30秒 | 减少频繁查询好友列表 |
+| 缓存类型 | 缓存时间 | 说明           |
+| ---- | ---- | ------------ |
+| 好友状态 | 30秒  | 减少频繁查询好友列表   |
 | 世界信息 | 10分钟 | 避免重复查询同一世界名称 |
-| 好友列表 | 1年 | 永久缓存，直到手动刷新 |
+| 好友列表 | 1年   | 永久缓存，直到手动刷新  |
 
 ### 防抖动机制
 
@@ -185,7 +155,7 @@ const API_RATE_LIMITS = {
 - 避免单次 API 异常触发误报
 - 真实状态变化最多延迟 30 秒
 
----
+***
 
 ## 用户隐私保护
 
@@ -215,43 +185,56 @@ const API_RATE_LIMITS = {
 
 ### 与 VRChat 游戏的兼容性
 
-⚠️ **重要限制**：本工具**无法与 VRChat 游戏客户端同时运行**。
+⚠️ **重要提示**：本工具**可以与 VRChat 游戏客户端同时运行**，但需要注意以下事项：
 
-VRChat 的安全机制不允许同一账号同时在多个地方保持登录状态。如需监控好友状态，请保持游戏关闭状态。
+**同一账号冲突风险**：
 
----
+- VRChat 的安全机制不允许**同一账号**在**同一网络/设备**上同时保持登录状态
+- 如果本工具和游戏使用**相同的账号**并在**同一台设备或同一网络**上运行，会导致账号互相抢占登录状态
+
+**推荐部署方式**：
+
+- 推荐：工具和游戏使用**不同账号**
+- 推荐：工具部署在**不同设备**上（如服务器、VPS、另一台电脑）
+- 推荐：工具和游戏使用**不同网络**（如工具用服务器网络，游戏用本地网络）
+- 避免：在同一台电脑上同时运行工具和登录游戏（相同账号）
+
+***
 
 ## 通知类型
 
-| 变化类型 | 触发条件 | 通知方式 |
-|---------|---------|---------|
-| **上线通知** | 好友从离线 → 在线 | 立即发送（邮件/Gotify/Webhook） |
-| **下线通知** | 好友从在线 → 离线 | 立即发送（邮件/Gotify/Webhook） |
-| **状态变化** | 好友在 active/join me/ask me/busy 之间切换 | 立即发送（邮件/Gotify/Webhook） |
-| **世界切换** | 好友在同一个状态内切换世界 | 批量发送（邮件/Gotify/Webhook） |
+| 变化类型     | 触发条件                                | 通知方式                         |
+| -------- | ----------------------------------- | ---------------------------- |
+| **上线通知** | 好友从离线 → 在线                          | 立即发送（邮件/Gotify/NTFY/Webhook） |
+| **下线通知** | 好友从在线 → 离线                          | 立即发送（邮件/Gotify/NTFY/Webhook） |
+| **状态变化** | 好友在 active/join me/ask me/busy 之间切换 | 立即发送（邮件/Gotify/NTFY/Webhook） |
+| **世界切换** | 好友在同一个状态内切换世界                       | 批量发送（邮件/Gotify/NTFY/Webhook） |
 
----
+<br />
+
+***
 
 ## 开源协议
 
 本项目基于 [MIT](LICENSE) 协议开源。
 
----
+***
 
 ## 致谢
 
 - [VRChat API](https://vrchatapi.github.io/) - 提供 API 文档支持
 - [Gotify](https://gotify.net/) - 开源推送服务
+- [NTFY](https://ntfy.sh/) - 开源推送服务
 - [Node.js](https://nodejs.org/) - 运行时环境
 
----
+***
 
 ## 相关链接
 
-- **作者主页**: [https://shany.cc/](https://shany.cc/)
-- **项目博客**: [https://blog.shany.cc/archives/vrc-notifier](https://blog.shany.cc/archives/vrc-notifier)
-- **问题反馈**: [https://github.com/shanyaojinjn/vrc-notifier/issues](https://github.com/shanyaojinjn/vrc-notifier/issues)
+- **作者主页**: <https://shany.cc/>
+- **项目博客**: <https://blog.shany.cc/archives/vrc-notifier>
+- **问题反馈**: <https://github.com/shanyaojinjn/vrc-notifier/issues>
 
----
+***
 
 Made with ❤️ for VRChat Community
