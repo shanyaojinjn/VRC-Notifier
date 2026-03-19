@@ -2045,13 +2045,13 @@
               <div class="form-group">
                 <label data-i18n="general.accessKey.current">当前访问密钥（记得保存）</label>
                 <div style="display: flex; gap: 0.5rem;">
-                  <input type="text" id="currentAccessKey" readonly style="flex: 1; font-family: monospace;">
+                  <input type="text" id="currentAccessKey" style="flex: 1; font-family: monospace;">
                   <button id="copyAccessKeyBtn" class="btn btn-secondary" style="width: auto; padding: 0.75rem 1rem;" data-i18n="general.accessKey.copy">复制</button>
-                  <button id="regenerateAccessKeyBtn" class="btn btn-secondary" style="width: auto; padding: 0.75rem 1rem;" data-i18n="general.accessKey.regenerate">重新生成</button>
+                  <button id="regenerateAccessKeyBtn" class="btn btn-secondary" style="width: auto; padding: 0.75rem 1rem;" data-i18n="general.accessKey.regenerate">保存</button>
                 </div>
               </div>
               <p style="font-size: 0.8rem; color: #ef4444; margin-top: 0.5rem;" data-i18n="general.accessKey.warning">
-                警告：重新生成密钥后，之前保存的密钥将失效，需要重新输入！
+                提示：修改密钥后，之前保存的密钥将失效，需要使用新密钥重新输入！
               </p>
             </div>
           </div>
@@ -2246,6 +2246,9 @@
   <script>
     // API 基础地址
     const API_BASE = window.location.origin + '/api';
+    const ACCESS_KEY_STORAGE_KEY = 'vrc_access_key';
+    const ACCESS_KEY_VERSION_STORAGE_KEY = 'vrc_access_key_version';
+    const ACCESS_KEY_VERSION_CHECK_INTERVAL = 30000;
 
     // 全局状态
     let currentUserId = localStorage.getItem('vrc_user_id');
@@ -2256,6 +2259,7 @@
     let currentEditingFriend = null;
     let isListView = false;
     let currentFriends = [];
+    let accessKeyVersionCheckTimer = null;
 
     // DOM 元素
     const accessKeyCard = document.getElementById('accessKeyCard');
@@ -2740,6 +2744,74 @@
       }
     }
 
+    function setVerifiedAccessKeyVersion(version) {
+      if (version) {
+        localStorage.setItem(ACCESS_KEY_VERSION_STORAGE_KEY, version);
+      }
+    }
+
+    function clearVerifiedAccessKeyState() {
+      localStorage.removeItem(ACCESS_KEY_STORAGE_KEY);
+      localStorage.removeItem(ACCESS_KEY_VERSION_STORAGE_KEY);
+    }
+
+    function stopAccessKeyVersionWatcher() {
+      if (accessKeyVersionCheckTimer) {
+        clearInterval(accessKeyVersionCheckTimer);
+        accessKeyVersionCheckTimer = null;
+      }
+    }
+
+    function startAccessKeyVersionWatcher() {
+      stopAccessKeyVersionWatcher();
+      accessKeyVersionCheckTimer = setInterval(async () => {
+        try {
+          const savedAccessKey = localStorage.getItem(ACCESS_KEY_STORAGE_KEY);
+          if (!savedAccessKey) {
+            return;
+          }
+
+          const localVersion = localStorage.getItem(ACCESS_KEY_VERSION_STORAGE_KEY);
+          if (!localVersion) {
+            return;
+          }
+
+          const res = await fetch(`${API_BASE}/access-key-status`);
+          const data = await res.json();
+          if (data.code !== 0 || !data.data.enabled) {
+            return;
+          }
+
+          const remoteVersion = data.data.accessKeyVersion || '';
+          if (remoteVersion && remoteVersion !== localVersion) {
+            forceAccessKeyReverify(i18n.t('settings.accessKey.reverify'));
+          }
+        } catch (err) {
+          console.error('访问密钥版本检测失败:', err);
+        }
+      }, ACCESS_KEY_VERSION_CHECK_INTERVAL);
+    }
+
+    // 强制重新验证访问密钥（不影响 VRChat 登录会话）
+    function forceAccessKeyReverify(message = '') {
+      clearVerifiedAccessKeyState();
+      stopAccessKeyVersionWatcher();
+      accessKeyCard.classList.remove('hidden');
+      loginCard.classList.add('hidden');
+      mainPanel.classList.add('hidden');
+      disconnectEventStream();
+
+      const accessKeyInput = document.getElementById('accessKeyInput');
+      if (accessKeyInput) {
+        accessKeyInput.value = '';
+        accessKeyInput.focus();
+      }
+
+      if (message) {
+        showAlert(accessKeyAlert, 'info', message);
+      }
+    }
+
     // 检查访问密钥状态
     async function checkAccessKeyStatus() {
       try {
@@ -2750,6 +2822,7 @@
           if (!data.data.enabled) {
             // 访问密钥已禁用
             accessKeyCard.classList.add('hidden');
+            stopAccessKeyVersionWatcher();
             if (currentUserId) {
               // 已登录，显示主面板
               showMainPanel();
@@ -2763,7 +2836,7 @@
             }
           } else {
             // 访问密钥已启用，检查本地存储
-            const savedAccessKey = localStorage.getItem('vrc_access_key');
+            const savedAccessKey = localStorage.getItem(ACCESS_KEY_STORAGE_KEY);
             if (savedAccessKey) {
               // 验证保存的密钥
               const verifyRes = await fetch(`${API_BASE}/verify-access-key`, {
@@ -2774,6 +2847,9 @@
               const verifyData = await verifyRes.json();
 
               if (verifyData.code === 0) {
+                const verifiedVersion = verifyData.data?.accessKeyVersion || data.data.accessKeyVersion;
+                setVerifiedAccessKeyVersion(verifiedVersion);
+                startAccessKeyVersionWatcher();
                 // 密钥有效
                 accessKeyCard.classList.add('hidden');
                 if (currentUserId) {
@@ -2788,15 +2864,54 @@
                   loginCard.classList.remove('hidden');
                 }
               } else {
-                // 密钥无效，清除并显示密钥输入
-                localStorage.removeItem('vrc_access_key');
+                // 密钥无效，强制回到访问密钥验证界面
+                forceAccessKeyReverify();
               }
+            } else {
+              // 未验证过访问密钥，强制显示验证界面
+              forceAccessKeyReverify();
             }
-            // 否则保持访问密钥输入界面显示
           }
         }
       } catch (err) {
         console.error('检查访问密钥状态失败:', err);
+      }
+    }
+
+    // 启动前访问密钥预校验（用于阻断自动登录绕过）
+    async function precheckAccessKeyForStartup() {
+      try {
+        const statusRes = await fetch(`${API_BASE}/access-key-status`);
+        const statusData = await statusRes.json();
+
+        if (statusData.code !== 0 || !statusData.data.enabled) {
+          return true;
+        }
+
+        const savedAccessKey = localStorage.getItem(ACCESS_KEY_STORAGE_KEY);
+        if (!savedAccessKey) {
+          return false;
+        }
+
+        const verifyRes = await fetch(`${API_BASE}/verify-access-key`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accessKey: savedAccessKey })
+        });
+        const verifyData = await verifyRes.json();
+
+        if (verifyData.code !== 0) {
+          clearVerifiedAccessKeyState();
+          return false;
+        }
+
+        const verifiedVersion = verifyData.data?.accessKeyVersion || statusData.data.accessKeyVersion;
+        setVerifiedAccessKeyVersion(verifiedVersion);
+
+        return true;
+      } catch (err) {
+        console.error('启动前访问密钥预校验失败:', err);
+        return false;
       }
     }
 
@@ -2819,7 +2934,9 @@
 
         if (data.code === 0) {
           // 保存密钥到本地
-          localStorage.setItem('vrc_access_key', accessKey);
+          localStorage.setItem(ACCESS_KEY_STORAGE_KEY, accessKey);
+          setVerifiedAccessKeyVersion(data.data?.accessKeyVersion);
+          startAccessKeyVersionWatcher();
           showAlert(accessKeyAlert, 'success', i18n.t('access.verify.success'));
           
           // 切换到登录界面
@@ -2844,6 +2961,12 @@
 
     // 初始化
 document.addEventListener('DOMContentLoaded', async () => {
+  const accessKeyReady = await precheckAccessKeyForStartup();
+  if (!accessKeyReady) {
+    forceAccessKeyReverify();
+    return;
+  }
+
   // 首先尝试自动登录
   const savedUserId = localStorage.getItem('vrc_user_id');
   const rememberMe = localStorage.getItem('vrc_remember_me');
@@ -3016,6 +3139,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function showMainPanel() {
       loginCard.classList.add('hidden');
       mainPanel.classList.remove('hidden');
+      startAccessKeyVersionWatcher();
 
       // 显示公告栏（登录后）
       const announcementBanner = document.getElementById('announcementBanner');
@@ -3034,6 +3158,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 显示登录卡片
     function showLoginCard() {
+      stopAccessKeyVersionWatcher();
       loginCard.classList.remove('hidden');
       mainPanel.classList.add('hidden');
       currentUserId = null;
@@ -4024,31 +4149,39 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 复制访问密钥
     document.getElementById('copyAccessKeyBtn').addEventListener('click', () => {
       const keyInput = document.getElementById('currentAccessKey');
+      if (!keyInput.value.trim()) {
+        alert(i18n.t('settings.accessKey.empty'));
+        return;
+      }
       keyInput.select();
       document.execCommand('copy');
       alert(i18n.t('settings.accessKey.copied'));
     });
 
-    // 重新生成访问密钥
+    // 保存访问密钥
     document.getElementById('regenerateAccessKeyBtn').addEventListener('click', async () => {
+      const keyInput = document.getElementById('currentAccessKey');
+      const newKey = keyInput.value.trim();
+      if (!newKey) {
+        alert(i18n.t('settings.accessKey.empty'));
+        return;
+      }
+
       if (!confirm(i18n.t('settings.accessKey.warning'))) return;
 
-      // 生成新密钥
-      const newKey = Array.from(crypto.getRandomValues(new Uint8Array(32)))
-        .map(b => b.toString(16).padStart(2, '0').toUpperCase())
-        .join('');
-
       try {
+        const enabled = document.getElementById('accessKeyEnabled').checked;
         const res = await fetch(`${API_BASE}/access-key-settings`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ enabled: true, accessKey: newKey })
+          body: JSON.stringify({ enabled, accessKey: newKey })
         });
         const data = await res.json();
 
         if (data.code === 0) {
-          document.getElementById('currentAccessKey').value = newKey;
-          alert(i18n.t('settings.accessKey.warning'));
+          keyInput.value = newKey;
+          alert(i18n.t('settings.saved'));
+          forceAccessKeyReverify(i18n.t('settings.accessKey.reverify'));
         } else {
           alert(i18n.t('settings.saveFail') + ': ' + data.msg);
         }
